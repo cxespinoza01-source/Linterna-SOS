@@ -89,7 +89,7 @@ private suspend fun transmit(context: Context, text: String) {
     } ?: return
     suspend fun flash(on: Boolean) { manager.setTorchMode(id, on) }
     try {
-        text.uppercase().forEachIndexed { wordIndex, word ->
+        text.uppercase().split(" ").forEachIndexed { wordIndex, word ->
             word.forEachIndexed { letterIndex, char ->
                 val code = morse[char]
                 if (code != null) {
