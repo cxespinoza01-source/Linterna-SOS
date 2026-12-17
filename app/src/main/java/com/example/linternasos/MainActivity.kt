@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.camera.core.CameraSelector
@@ -44,9 +46,6 @@ private val reverseMorse = morse.entries.associate { it.value to it.key }
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 10)
-        }
         setContent { MaterialTheme { LinternaApp(this) } }
     }
 }
@@ -59,7 +58,11 @@ private fun LinternaApp(context: Context) {
     var received by remember { mutableStateOf("") }
     val history = remember { mutableStateListOf<String>() }
     val scope = rememberCoroutineScope()
-    val hasCamera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    var hasCamera by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hasCamera = granted
+        if (granted) reading = true
+    }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Linterna SOS", style = MaterialTheme.typography.headlineMedium)
@@ -67,7 +70,7 @@ private fun LinternaApp(context: Context) {
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { reading = false }, enabled = !sending, modifier = Modifier.weight(1f)) { Text("Enviar") }
-            Button(onClick = { reading = true }, enabled = !sending && hasCamera, modifier = Modifier.weight(1f)) { Text("Leer con cámara") }
+            Button(onClick = { if (hasCamera) reading = true else cameraPermission.launch(Manifest.permission.CAMERA) }, enabled = !sending, modifier = Modifier.weight(1f)) { Text("Leer con cámara") }
         }
         if (reading) {
             Spacer(Modifier.height(10.dp))
