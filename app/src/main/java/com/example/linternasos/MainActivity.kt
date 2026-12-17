@@ -194,16 +194,15 @@ private class MorseFlashAnalyzer(private val onMessage: (String) -> Unit) : Imag
                 signalStarted = now
             } else if (!bright && signalOn) {
                 val duration = now - signalStarted
-                symbols.append(if (duration < 380) '.' else '-')
+                symbols.append(if (duration < 280) '.' else '-')
                 signalOn = false
                 silenceStarted = now
             } else if (!bright && !signalOn && silenceStarted > 0) {
                 val gap = now - silenceStarted
-                if (gap >= 500 && symbols.isNotEmpty()) {
+                if (gap >= 420 && symbols.isNotEmpty()) {
                     decodeLetter()
-                    silenceStarted = now
                 }
-                if (gap >= 1250 && decoded.isNotEmpty() && decoded.last() != ' ') {
+                if (gap >= 980 && decoded.isNotEmpty() && decoded.last() != ' ') {
                     decoded.append(' ')
                     publish()
                 }
@@ -215,8 +214,8 @@ private class MorseFlashAnalyzer(private val onMessage: (String) -> Unit) : Imag
     }
 
     private fun finishSilence(gap: Long) {
-        if (gap >= 500 && symbols.isNotEmpty()) decodeLetter()
-        if (gap >= 1250 && decoded.isNotEmpty() && decoded.last() != ' ') decoded.append(' ')
+        if (gap >= 420 && symbols.isNotEmpty()) decodeLetter()
+        if (gap >= 980 && decoded.isNotEmpty() && decoded.last() != ' ') decoded.append(' ')
         publish()
     }
 
@@ -250,14 +249,14 @@ private suspend fun transmit(context: Context, text: String) {
                 if (code != null) {
                     code.forEachIndexed { symbolIndex, symbol ->
                         flash(true)
-                        delay(if (symbol == '.') 200 else 600)
+                        delay(if (symbol == '.') 140 else 420)
                         flash(false)
-                        if (symbolIndex < code.lastIndex) delay(200)
+                        if (symbolIndex < code.lastIndex) delay(140)
                     }
-                    if (letterIndex < word.lastIndex) delay(600)
+                    if (letterIndex < word.lastIndex) delay(420)
                 }
             }
-            if (wordIndex < text.split(" ").lastIndex) delay(1400)
+            if (wordIndex < text.split(" ").lastIndex) delay(980)
         }
     } finally { flash(false) }
 }
